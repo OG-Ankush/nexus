@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import dynamic from 'next/dynamic'
+import BootLoader from '@/components/boot-loader'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://nexus.local'
 
@@ -138,6 +139,7 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
+      <BootLoader />
       <NexusDashboard />
     </>
   )
