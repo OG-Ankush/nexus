@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import { BOOT_REPLAY_EVENT } from '@/lib/sandbox/boot-event'
 import ThemeSwitcher from './theme-switcher'
+import BinaryRain from './binary-rain'
 import HomeView from './nexus/home-view'
 import MissionsView from './nexus/missions-view'
 import NetworkView from './nexus/network-view'
@@ -435,9 +436,10 @@ export default function NexusDashboard() {
   }, [disclaimerOpen, shortcutOpen, confirmResetOpen, navigate])
 
   return (
-    <div className={`app-shell ${motionOn ? '' : 'motion-off'}`}>
-      <div className="ambient-field" aria-hidden="true">
-        <span className="ambient-dots" />
+  <div className={`app-shell ${motionOn ? '' : 'motion-off'}`}>
+    <div className="ambient-field" aria-hidden="true">
+      <BinaryRain paused={!motionOn} />
+      <span className="ambient-dots" />
         <span className="ambient-scan" />
       </div>
 

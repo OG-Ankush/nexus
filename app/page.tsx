@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import dynamic from 'next/dynamic'
 import BootLoader from '@/components/boot-loader'
+import BinaryRain from '@/components/binary-rain'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://nexus.local'
 
@@ -70,6 +71,7 @@ function DashboardLoading() {
   return (
     <div className="app-shell" aria-busy="true" aria-live="polite" role="status">
       <div className="ambient-field" aria-hidden="true">
+        <BinaryRain />
         <span className="ambient-dots" />
         <span className="ambient-scan" />
       </div>
