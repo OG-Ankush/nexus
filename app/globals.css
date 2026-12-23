@@ -646,6 +646,13 @@ input:focus:not(:focus-visible),
   transform: rotate(45deg);
 }
 
+.brand-logo {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
 .brand-copy {
   display: flex;
   flex-direction: column;

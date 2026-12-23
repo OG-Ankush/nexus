@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Image from 'next/image'
 import {
   ArrowRight,
   BookOpen,
@@ -186,7 +187,16 @@ function Header({
           onNavigate('Home')
         }}
       >
-        <Mark />
+        <span className="brand-mark">
+          <Image
+            src="/nexus-logo.png"
+            alt="NEXUS logo"
+            width={32}
+            height={32}
+            className="brand-logo"
+            priority
+          />
+        </span>
         <span className="brand-copy">
           <b>
             NEXUS<span className="brand-period">.</span>
