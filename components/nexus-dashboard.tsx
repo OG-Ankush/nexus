@@ -1,110 +1,526 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, AudioLines, BookOpen, Boxes, Check, ChevronDown, Command, Crosshair, Database, ExternalLink, Fingerprint, Globe2, Hexagon, Layers3, LockKeyhole, Menu, Network, Radio, RotateCcw, Search, Shield, ShieldCheck, Sparkles, TerminalSquare, X, Zap } from 'lucide-react'
-import { BOOT_REPLAY_EVENT } from './boot-loader'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  Command,
+  Crosshair,
+  ExternalLink,
+  Globe2,
+  Hexagon,
+  Layers3,
+  LockKeyhole,
+  Menu,
+  Network,
+  RefreshCw,
+  RotateCcw,
+  Shield,
+  ShieldCheck,
+  TerminalSquare,
+  X,
+  Zap,
+} from 'lucide-react'
+import { BOOT_REPLAY_EVENT } from '@/lib/sandbox/boot-event'
 import ThemeSwitcher from './theme-switcher'
+import HomeView from './nexus/home-view'
+import MissionsView from './nexus/missions-view'
+import NetworkView from './nexus/network-view'
+import TerminalView from './nexus/terminal-view'
+import LabsView from './nexus/labs-view'
+import CommandPalette from './nexus/command-palette'
+import ShortcutModal from './nexus/shortcut-modal'
+import Toasts from './nexus/toasts'
+import { useOverlay } from './nexus/use-overlay'
+import { sandbox } from '@/lib/sandbox/store'
+import { useSandbox } from '@/lib/sandbox/use-sandbox'
+import type { View } from '@/lib/sandbox/types'
 
-type View = 'Home' | 'Missions' | 'Network Map' | 'Terminal' | 'Labs'
 const views: { name: View; icon: typeof Network }[] = [
-  { name: 'Home', icon: Layers3 }, { name: 'Missions', icon: Crosshair }, { name: 'Network Map', icon: Network }, { name: 'Terminal', icon: TerminalSquare }, { name: 'Labs', icon: BookOpen },
-]
-const nodes = [
-  { id: 'GATEWAY-01', role: 'Perimeter gateway', status: 'NOMINAL', color: '#38bdf8', x: 12, y: 51, latency: '12 ms', events: '1,204', load: '24%' },
-  { id: 'AUTH-CORE', role: 'Identity & access', status: 'MONITORING', color: '#f59e0b', x: 40, y: 27, latency: '28 ms', events: '892', load: '61%' },
-  { id: 'DATA-VAULT', role: 'Encrypted storage', status: 'PROTECTED', color: '#10b981', x: 72, y: 50, latency: '8 ms', events: '2,441', load: '38%' },
-  { id: 'HONEYPOT-02', role: 'Decoy environment', status: 'ISOLATED', color: '#ef4444', x: 44, y: 77, latency: '—', events: '13', load: '0%' },
-]
-const modules = [
-  { title: 'Network topology', desc: 'Map fictional subnets and follow simulated paths between virtual nodes.', icon: Network, view: 'Network Map' as View, tag: '12 NODES' },
-  { title: 'Log inspector', desc: 'Read synthetic system events, find patterns, and build a clear incident timeline.', icon: TerminalSquare, view: 'Terminal' as View, tag: 'SAMPLE LOGS' },
-  { title: 'Traffic analyzer', desc: 'Filter mock packet streams and understand how telemetry tells a story.', icon: Radio, view: 'Labs' as View, tag: 'SYNTHETIC PCAPS' },
-  { title: 'Signal decoder', desc: 'Explore safe encoding and cipher puzzles with guided visual feedback.', icon: Fingerprint, view: 'Labs' as View, tag: '4 CHALLENGES' },
+  { name: 'Home', icon: Layers3 },
+  { name: 'Missions', icon: Crosshair },
+  { name: 'Network Map', icon: Network },
+  { name: 'Terminal', icon: TerminalSquare },
+  { name: 'Labs', icon: BookOpen },
 ]
 
 function Mark() {
-  return <div className="brand-mark" aria-hidden="true"><Hexagon size={23} strokeWidth={1.6} /><span /></div>
+  return (
+    <div className="brand-mark" aria-hidden="true">
+      <Hexagon size={23} strokeWidth={1.6} />
+      <span />
+    </div>
+  )
 }
 
 function Disclaimer({ onClose }: { onClose: () => void }) {
-  return <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}><section className="disclaimer-modal" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title"><button className="icon-button modal-close" onClick={onClose} aria-label="Close disclaimer"><X size={18} /></button><span className="eyebrow"><ShieldCheck size={14} /> SIMULATION BOUNDARIES</span><h2 id="disclaimer-title">A safe space to learn.</h2><p>Usage Disclaimer: This website is a fictional, browser-based simulation built solely for educational exploration, cybersecurity concept practice, and interactive UI/UX demonstration. All networks, targets, traffic, and scenarios are simulated; do not apply simulation concepts outside authorized, legal learning environments.</p><div className="disclaimer-rule"><LockKeyhole size={16} /><span>No external targets, live scanning, or real-world credentials.</span></div><button className="primary-button" onClick={onClose}>Understood <Check size={15} /></button></section></div>
-}
+  const modalRef = useRef<HTMLElement>(null)
+  useOverlay(modalRef, true, onClose)
 
-function Header({ active, onNavigate, onDisclaimer, onPalette }: { active: View; onNavigate: (v: View) => void; onDisclaimer: () => void; onPalette: () => void }) {
-  const [mobileOpen, setMobileOpen] = useState(false)
-  return <header className="topbar"><a className="brand" href="#home" onClick={(e) => { e.preventDefault(); onNavigate('Home') }}><Mark /><span className="brand-copy"><b>NEXUS<span className="brand-period">.</span></b><small>FICTIONAL CYBER SIMULATION</small></span></a>
-    <div className="sandbox-pill"><span className="live-dot" /> SANDBOX MODE <i /> FICTIONAL DATA</div>
-    <nav className={`main-nav ${mobileOpen ? 'nav-open' : ''}`} aria-label="Main navigation">{views.map(({ name, icon: Icon }) => <button key={name} onClick={() => { onNavigate(name); setMobileOpen(false) }} className={`nav-item ${active === name ? 'nav-active' : ''}`}><Icon size={15} /><span>{name}</span></button>)}</nav>
-    <div className="header-tools"><button className="palette-button" onClick={onPalette} aria-label="Open command palette"><Command size={14} /><span>Quick jump</span><kbd>⌘ K</kbd></button><button className="disclaimer-trigger" onClick={onDisclaimer}><Shield size={15} /><span>Usage disclaimer</span></button><button className="icon-button mobile-menu" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation">{mobileOpen ? <X size={18} /> : <Menu size={18} />}</button></div>
-  </header>
-}
-
-function NetworkPreview() {
-  const [selected, setSelected] = useState(0)
-  const node = nodes[selected]
-  return <section className="preview-card"><div className="preview-head"><div><span className="eyebrow"><span className="live-dot" /> LIVE SIMULATION</span><h2>Sandbox topology</h2></div><button className="icon-button" aria-label="Open network map" onClick={() => window.dispatchEvent(new CustomEvent('nexus:navigate', { detail: 'Network Map' }))}><ArrowUpRight size={17} /></button></div>
-    <div className="network-canvas" aria-label="Interactive fictional network topology diagram">
-      <svg className="network-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="12" y1="51" x2="40" y2="27"/><line x1="40" y1="27" x2="72" y2="50"/><line x1="12" y1="51" x2="44" y2="77"/><line x1="44" y1="77" x2="72" y2="50"/><circle className="packet p1" r="1.15"><animateMotion dur="4s" repeatCount="indefinite" path="M12 51 L40 27 L72 50" /></circle><circle className="packet p2" r="1.15"><animateMotion dur="5s" repeatCount="indefinite" path="M72 50 L44 77 L12 51" /></circle></svg>
-      {nodes.map((item, index) => <button key={item.id} className={`topo-node ${selected === index ? 'node-selected' : ''}`} style={{ left: `${item.x}%`, top: `${item.y}%`, '--node-color': item.color } as React.CSSProperties} onClick={() => setSelected(index)} aria-label={`Select ${item.id}`} aria-pressed={selected === index}><span className="node-dot" /><span className="node-label">{item.id}</span><span className="node-role">{item.role}</span></button>)}
-      <div className="canvas-corner">VIRTUAL SEGMENT · 10.24.0.0/16</div>
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <section
+        className="disclaimer-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="disclaimer-title"
+        ref={modalRef}
+        tabIndex={-1}
+      >
+        <button
+          type="button"
+          className="icon-button modal-close"
+          onClick={onClose}
+          aria-label="Close disclaimer"
+        >
+          <X size={18} />
+        </button>
+        <span className="eyebrow">
+          <ShieldCheck size={14} /> SIMULATION BOUNDARIES
+        </span>
+        <h2 id="disclaimer-title">A safe space to learn.</h2>
+        <p>
+          Usage Disclaimer: This website is a fictional, browser-based simulation built solely for
+          educational exploration, cybersecurity concept practice, and interactive UI/UX
+          demonstration. All networks, targets, traffic, and scenarios are simulated; do not apply
+          simulation concepts outside authorized, legal learning environments.
+        </p>
+        <div className="disclaimer-rule">
+          <LockKeyhole size={16} />
+          <span>No external targets, live scanning, or real-world credentials.</span>
+        </div>
+        <button type="button" className="primary-button" onClick={onClose}>
+          Understood <Check size={15} />
+        </button>
+      </section>
     </div>
-    <div className="telemetry-row"><div className="selected-node"><span className="metric-label">SELECTED NODE</span><b>{node.id}</b><span className="node-role">{node.role}</span></div><span className="status-chip" style={{ '--node-color': node.color } as React.CSSProperties}><i />{node.status}</span></div>
-    <div className="node-metrics"><div><span>LATENCY</span><b>{node.latency}</b></div><div><span>EVENTS / HR</span><b>{node.events}</b></div><div><span>LOAD</span><b>{node.load}</b></div><div className="sparkline-wrap"><span>ACTIVITY</span><svg viewBox="0 0 90 26" role="img" aria-label="Simulated activity sparkline"><polyline points={selected === 1 ? '0,20 9,17 18,21 27,9 36,13 45,4 54,16 63,9 72,12 81,3 90,7' : '0,19 9,12 18,15 27,7 36,12 45,5 54,9 63,3 72,10 81,5 90,7'} /></svg></div></div>
-    <div className="event-feed"><span className="metric-label">SIMULATED EVENT FEED</span><div><time>14:32:08</time><span className="event-marker amber" />Policy review queued <small>AUTH-CORE</small></div><div><time>14:31:44</time><span className="event-marker green" />Encrypted backup verified <small>DATA-VAULT</small></div></div>
-  </section>
+  )
 }
 
-function Hero({ onNavigate }: { onNavigate: (view: View) => void }) {
-  return <section className="hero"><div className="hero-copy"><span className="eyebrow hero-kicker"><span className="live-dot" /> EDUCATIONAL SIMULATION <i /> ZERO REAL TARGETS</span><h1>Learn to see<br />the <span>whole network.</span></h1><p className="hero-description">A visual cyber range for curious minds. Explore fictional topologies, trace synthetic anomalies, and practice the analytical habits that make systems safer.</p><div className="hero-actions"><button className="primary-button" onClick={() => onNavigate('Missions')}>Enter simulation sandbox <ArrowRight size={16} /></button><button className="secondary-button" onClick={() => document.getElementById('modules')?.scrollIntoView({ behavior: 'smooth' })}>Explore core modules <ArrowDownRight size={15} /></button></div><div className="hero-credit"><span className="credit-avatar">AP</span><span>Built with intent by <b>Ankush Pal</b></span><span className="credit-divider" /><span>Learning, by design.</span></div></div><NetworkPreview /></section>
+function ConfirmResetDialog({
+  onClose,
+  onConfirm,
+}: {
+  onClose: () => void
+  onConfirm: () => void
+}) {
+  const modalRef = useRef<HTMLElement>(null)
+  useOverlay(modalRef, true, onClose)
+
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <section
+        className="disclaimer-modal nx-confirm-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="nx-confirm-title"
+        aria-describedby="nx-confirm-desc"
+        ref={modalRef}
+        tabIndex={-1}
+      >
+        <button
+          type="button"
+          className="icon-button modal-close"
+          onClick={onClose}
+          aria-label="Close reset dialog"
+        >
+          <X size={18} />
+        </button>
+        <span className="eyebrow">
+          <RefreshCw size={14} /> RESET SANDBOX
+        </span>
+        <h2 id="nx-confirm-title">Restore the baseline?</h2>
+        <p id="nx-confirm-desc">
+          Every fictional node, packet, log entry, and mission objective returns to its starting
+          state. Your theme and boot-loader preference are kept.
+        </p>
+        <div className="nx-confirm-actions">
+          <button type="button" className="secondary-button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="primary-button nx-danger-button" onClick={onConfirm}>
+            Reset sandbox <RotateCcw size={15} />
+          </button>
+        </div>
+      </section>
+    </div>
+  )
 }
 
-function ModuleGrid({ onNavigate }: { onNavigate: (view: View) => void }) {
-  return <section id="modules" className="section-block"><div className="section-heading"><div><span className="eyebrow">THE TOOLKIT</span><h2>Explore the building blocks.</h2></div><span className="section-note">FOUR WAYS TO THINK LIKE A DEFENDER</span></div><div className="module-grid">{modules.map(({ title, desc, icon: Icon, view, tag }, i) => <article className="module-card" key={title}><div className="module-card-top"><span className="module-icon"><Icon size={18} /></span><span className="module-number">0{i + 1}</span></div><h3>{title}</h3><p>{desc}</p><div className="module-card-bottom"><span className="module-tag"><span className="live-dot" />{tag}</span><button onClick={() => onNavigate(view)} aria-label={`Open ${title}`} className="module-link"><ArrowUpRight size={16} /></button></div></article>)}</div></section>
-}
+function Header({
+  active,
+  onNavigate,
+  onDisclaimer,
+  onPalette,
+}: {
+  active: View
+  onNavigate: (view: View) => void
+  onDisclaimer: () => void
+  onPalette: () => void
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false)
 
-function Workflow() {
-  const steps = [{ number: '01', title: 'Choose a scenario', text: 'Start with a guided fictional incident or take a closer look in free-explore mode.' }, { number: '02', title: 'Inspect & trace', text: 'Follow virtual links, read sample logs, and find the signals hiding in the noise.' }, { number: '03', title: 'Mitigate & review', text: 'Try a safe, simulated response and review what changed in the scenario.' }]
-  return <section className="workflow"><div className="section-heading"><div><span className="eyebrow">A SIMPLE LOOP</span><h2>How the sandbox works.</h2></div><span className="section-note">YOUR PACE. YOUR PLAYGROUND.</span></div><div className="workflow-steps">{steps.map(({ number, title, text }, i) => <div className="workflow-step" key={number}><div className="step-track"><span>{number}</span>{i < 2 && <i />}</div><h3>{title}</h3><p>{text}</p></div>)}</div></section>
-}
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [active])
 
-function Scope() {
-  return <section className="scope-section"><div className="scope-card"><div className="scope-intro"><span className="eyebrow">BUILT WITH BOUNDARIES</span><h2>Practice the thinking.<br /><span>Not the targeting.</span></h2><p>NEXUS is a contained learning environment. Every detail is generated for safe exploration.</p></div><div className="scope-column"><div className="scope-title in-scope"><Check size={15} /> IN SCOPE</div><ul><li>Fictional topologies and synthetic telemetry</li><li>Defensive analysis and incident workflows</li><li>Educational puzzles in your browser</li><li>UI and network concept exploration</li></ul></div><div className="scope-column"><div className="scope-title out-scope"><X size={15} /> OUT OF SCOPE</div><ul><li>Real targets, scanning, or exploitation</li><li>Credential collection or real accounts</li><li>External network connections</li><li>Unauthorized access of any kind</li></ul></div></div></section>
+  return (
+    <header className="topbar">
+      <a
+        className="brand"
+        href="#home"
+        onClick={(event) => {
+          event.preventDefault()
+          onNavigate('Home')
+        }}
+      >
+        <Mark />
+        <span className="brand-copy">
+          <b>
+            NEXUS<span className="brand-period">.</span>
+          </b>
+          <small>FICTIONAL CYBER SIMULATION</small>
+        </span>
+      </a>
+      <div className="sandbox-pill">
+        <span className="live-dot" /> SANDBOX MODE <i /> FICTIONAL DATA
+      </div>
+      <nav className={`main-nav ${mobileOpen ? 'nav-open' : ''}`} aria-label="Main navigation">
+        {views.map(({ name, icon: Icon }) => (
+          <button
+            key={name}
+            type="button"
+            onClick={() => {
+              onNavigate(name)
+              setMobileOpen(false)
+            }}
+            className={`nav-item ${active === name ? 'nav-active' : ''}`}
+            aria-current={active === name ? 'page' : undefined}
+          >
+            <Icon size={15} />
+            <span>{name}</span>
+          </button>
+        ))}
+      </nav>
+      <div className="header-tools">
+        <button
+          type="button"
+          className="palette-button"
+          onClick={onPalette}
+          aria-label="Open command palette"
+        >
+          <Command size={14} />
+          <span>Quick jump</span>
+          <kbd>⌘ K</kbd>
+        </button>
+        <button type="button" className="disclaimer-trigger" onClick={onDisclaimer}>
+          <Shield size={15} />
+          <span>Usage disclaimer</span>
+        </button>
+        <button
+          type="button"
+          className="icon-button mobile-menu"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          aria-label="Toggle navigation"
+          aria-expanded={mobileOpen}
+        >
+          {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
+      </div>
+    </header>
+  )
 }
 
 function Footer({ onDisclaimer }: { onDisclaimer: () => void }) {
   const [now, setNow] = useState<Date | null>(null)
-  useEffect(() => { setNow(new Date()); const timer = window.setInterval(() => setNow(new Date()), 1000); return () => window.clearInterval(timer) }, [])
-  const time = useMemo(() => now ? new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(now) : '--:--:--', [now])
-  const date = useMemo(() => now ? new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(now) : '—', [now])
-  return <footer className="footer"><div className="footer-col footer-brand"><a className="brand" href="#home"><Mark /><span className="brand-copy"><b>NEXUS<span className="brand-period">.</span></b><small>FICTIONAL CYBER SIMULATION</small></span></a><p>Learn safely. Think critically.<br />Every system here is simulated.</p><button className="footer-disclaimer" onClick={onDisclaimer}>Read usage disclaimer <ArrowRight size={13} /></button></div><div className="footer-col footer-clock"><span className="metric-label">LOCAL TIME, SIMULATED GLOBALLY</span><div className="clock-time">{time}<span> IST</span></div><div className="clock-date">{date}</div><div className="timezone">TIME ZONE: IST · UTC+5:30 ·</div></div><div className="footer-col footer-credits"><span className="metric-label">INDEPENDENTLY BUILT</span><b className="creator-credit">Created &amp; Engineered by Ankush Pal</b><span className="metric-label projects-label">MORE FROM THE STUDIO</span><div className="project-links"><a href="https://novus-verifi-ai.vercel.app" target="_blank" rel="noopener noreferrer">Verifi.AI <ExternalLink size={12} /></a><a href="https://novus-astranova.vercel.app" target="_blank" rel="noopener noreferrer">AstraNOVA <ExternalLink size={12} /></a></div></div><div className="footer-bottom"><span>© {now ? new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(now) : '2026'} NEXUS</span><span><span className="live-dot" /> ALL SYSTEMS FICTIONAL</span><span>MADE FOR LEARNING, NEVER TARGETING.</span></div></footer>
-}
 
-function ModuleWorkspace({ view, onNavigate }: { view: View; onNavigate: (v: View) => void }) {
-  const configs: Record<Exclude<View, 'Home'>, { icon: typeof Network; eyebrow: string; heading: string; detail: string; items: string[] }> = {
-    Missions: { icon: Crosshair, eyebrow: 'GUIDED SCENARIOS', heading: 'Choose your next exercise.', detail: 'Every mission is a self-contained fictional scenario. Follow the clues, inspect the evidence, and practice a measured response.', items: ['The Quiet Beacon', 'A Misrouted Request', 'Vault at 02:14'] },
-    'Network Map': { icon: Network, eyebrow: 'VIRTUAL TOPOLOGY', heading: 'Map the simulated network.', detail: 'Select nodes to inspect their roles and health. All addresses and connections shown here are fictional.', items: nodes.map((n) => n.id) },
-    Terminal: { icon: TerminalSquare, eyebrow: 'SAMPLE ENVIRONMENT', heading: 'Inspect the sample logs.', detail: 'A read-only log viewer with a curated set of synthetic events. No live shell or system access is available.', items: ['14:32:08  policy.review  AUTH-CORE', '14:31:44  backup.verified  DATA-VAULT', '14:29:12  decoy.event  HONEYPOT-02'] },
-    Labs: { icon: BookOpen, eyebrow: 'LEARNING LABS', heading: 'Experiments, safely contained.', detail: 'Explore networking concepts, synthetic packet anatomy, and guided encoding puzzles right in the browser.', items: ['Packet anatomy', 'Cipher basics', 'Signal patterns'] },
-  }
-  const config = configs[view as Exclude<View, 'Home'>]
-  const Icon = config.icon
-  return <main className="workspace-main"><div className="workspace-breadcrumb"><button onClick={() => onNavigate('Home')}>NEXUS / HOME</button><span>/</span>{view.toUpperCase()}</div><section className="workspace-hero"><span className="eyebrow"><Icon size={14} /> {config.eyebrow} <i /> SIMULATED</span><h1>{config.heading}</h1><p>{config.detail}</p></section><section className="workspace-content"><div className="workspace-content-head"><span className="metric-label">AVAILABLE MODULES</span><span className="module-tag"><span className="live-dot" /> OFFLINE-SAFE ENVIRONMENT</span></div><div className="workspace-list">{config.items.map((item, i) => <button className="workspace-row" key={item} onClick={(e) => { const el = e.currentTarget; el.classList.toggle('row-open') }}><span className="workspace-index">0{i + 1}</span><span className="workspace-item-icon"><Icon size={17} /></span><span className="workspace-item-name">{item}</span><span className="workspace-row-status">{view === 'Network Map' ? nodes[i]?.status : 'READY'}</span><ChevronDown size={15} className="workspace-chevron" /><span className="workspace-item-detail">{view === 'Network Map' ? `${nodes[i]?.role} · Synthetic telemetry only · ${nodes[i]?.latency} simulated latency` : 'This educational module uses fictional data only. Interactive exercise content is being prepared for this workspace.'}</span></button>)}</div></section><button className="back-home" onClick={() => onNavigate('Home')}><ArrowRight size={15} /> Return to overview</button></main>
-}
+  useEffect(() => {
+    setNow(new Date())
+    const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return
+      setNow(new Date())
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [])
 
-function CommandPalette({ onClose, onNavigate, onDisclaimer }: { onClose: () => void; onNavigate: (v: View) => void; onDisclaimer: () => void }) {
-  const [query, setQuery] = useState('')
-  const options = [...views.map(({ name, icon }) => ({ name, icon, action: () => onNavigate(name) })), { name: 'Usage disclaimer', icon: Shield, action: onDisclaimer }, { name: 'Network topology preview', icon: Activity, action: () => onNavigate('Network Map') }]
-  const filtered = options.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()))
-  useEffect(() => { const handle = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; window.addEventListener('keydown', handle); return () => window.removeEventListener('keydown', handle) }, [onClose])
-  return <div className="modal-backdrop palette-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}><section className="palette-modal" role="dialog" aria-modal="true" aria-label="Command palette"><div className="palette-search"><Search size={17} /><input autoFocus placeholder="Search views, modules, and actions…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search commands" /><kbd>ESC</kbd></div><span className="palette-label">JUMP TO</span><div className="palette-options">{filtered.map(({ name, icon: Icon, action }) => <button key={name} onClick={() => { onClose(); action() }}><Icon size={16} /><span>{name}</span><ArrowUpRight size={14} /></button>)}{filtered.length === 0 && <p className="palette-empty">No matching destinations.</p>}</div><div className="palette-foot"><span>NEXUS QUICK JUMP</span><span>↑ ↓ TO NAVIGATE <i /> ↵ TO OPEN</span></div></section></div>
+  const time = useMemo(
+    () =>
+      now
+        ? new Intl.DateTimeFormat('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+          }).format(now)
+        : '--:--:--',
+    [now],
+  )
+  const date = useMemo(
+    () =>
+      now
+        ? new Intl.DateTimeFormat('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            weekday: 'long',
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric',
+          }).format(now)
+        : '—',
+    [now],
+  )
+
+  return (
+    <footer className="footer">
+      <div className="footer-col footer-brand">
+        <a className="brand" href="#home">
+          <Mark />
+          <span className="brand-copy">
+            <b>
+              NEXUS<span className="brand-period">.</span>
+            </b>
+            <small>FICTIONAL CYBER SIMULATION</small>
+          </span>
+        </a>
+        <p>
+          Learn safely. Think critically.
+          <br />
+          Every system here is simulated.
+        </p>
+        <button type="button" className="footer-disclaimer" onClick={onDisclaimer}>
+          Read usage disclaimer <ArrowRight size={13} />
+        </button>
+      </div>
+      <div className="footer-col footer-clock">
+        <span className="metric-label">LOCAL TIME, SIMULATED GLOBALLY</span>
+        <div className="clock-time">
+          {time}
+          <span> IST</span>
+        </div>
+        <div className="clock-date">{date}</div>
+        <div className="timezone">TIME ZONE: IST · UTC+5:30 ·</div>
+      </div>
+      <div className="footer-col footer-credits">
+        <span className="metric-label">INDEPENDENTLY BUILT</span>
+        <b className="creator-credit">Created &amp; Engineered by Ankush Pal</b>
+        <span className="metric-label projects-label">MORE FROM THE STUDIO</span>
+        <div className="project-links">
+          <a href="https://novus-verifi-ai.vercel.app" target="_blank" rel="noopener noreferrer">
+            Verifi.AI <ExternalLink size={12} />
+          </a>
+          <a href="https://novus-astranova.app" target="_blank" rel="noopener noreferrer">
+            AstraNOVA <ExternalLink size={12} />
+          </a>
+        </div>
+      </div>
+      <div className="footer-bottom">
+        <span>
+          ©{' '}
+          {now
+            ? new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(
+                now,
+              )
+            : '2026'}{' '}
+          NEXUS
+        </span>
+        <span>
+          <span className="live-dot" /> ALL SYSTEMS FICTIONAL
+        </span>
+        <span>MADE FOR LEARNING, NEVER TARGETING.</span>
+      </div>
+    </footer>
+  )
 }
 
 export default function NexusDashboard() {
-  const [active, setActive] = useState<View>('Home')
+  const active = useSandbox((snapshot) => snapshot.activeView)
   const [disclaimerOpen, setDisclaimerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [shortcutOpen, setShortcutOpen] = useState(false)
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false)
   const [motionOn, setMotionOn] = useState(true)
-  useEffect(() => { const navigate = (e: Event) => setActive((e as CustomEvent<View>).detail); window.addEventListener('nexus:navigate', navigate); const keys = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen((v) => !v) } }; window.addEventListener('keydown', keys); return () => { window.removeEventListener('nexus:navigate', navigate); window.removeEventListener('keydown', keys) } }, [])
-  const navigate = (view: View) => { setActive(view); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  return <div className={`app-shell ${motionOn ? '' : 'motion-off'}`}><div className="ambient-field" aria-hidden="true"><span className="ambient-dots" /><span className="ambient-scan" /></div><Header active={active} onNavigate={navigate} onDisclaimer={() => setDisclaimerOpen(true)} onPalette={() => setPaletteOpen(true)} /><div className="disclaimer-strip"><ShieldCheck size={14} /><span><b>Learning environment only.</b> Every network, event, and address is fictional and simulated.</span><button onClick={() => setDisclaimerOpen(true)}>Read boundaries <ArrowRight size={13} /></button></div><div className="statusbar"><span><span className="live-dot" /> ENVIRONMENT OPERATIONAL</span><span><Globe2 size={12} /> EXTERNAL ACCESS DISABLED</span><button onClick={() => setMotionOn(!motionOn)} aria-label={motionOn ? 'Turn off motion' : 'Turn on motion'}><Zap size={12} /> MOTION {motionOn ? 'ON' : 'OFF'}</button><button type="button" onClick={() => window.dispatchEvent(new Event(BOOT_REPLAY_EVENT))} aria-label="Replay boot sequence"><RotateCcw size={12} /> REPLAY BOOT</button><ThemeSwitcher /><span className="statusbar-build">NXS.01 <i /> BROWSER SANDBOX</span></div>{active === 'Home' ? <main id="home" className="home-main"><Hero onNavigate={navigate} /><div className="capability-strip"><div><span className="metric-label">SIMULATED NODES</span><b className="metric-value">12 <small>VIRTUAL</small></b></div><div><span className="metric-label">SCENARIO MODE</span><b className="metric-value"><span className="metric-dot" /> SANDBOXED</b></div><div><span className="metric-label">TELEMETRY STREAM</span><b className="metric-value">SYNTHETIC <small>60 FPS</small></b></div><div><span className="metric-label">EXTERNAL ACCESS</span><b className="metric-value"><LockKeyhole size={14} /> DISABLED</b></div></div><ModuleGrid onNavigate={navigate} /><Workflow /><Scope /><section className="spotlight"><div className="spotlight-mark"><Sparkles size={19} /></div><div className="spotlight-copy"><span className="eyebrow">THE PEOPLE BEHIND THE PIXELS</span><h2>Thoughtfully built by <span>Ankush Pal.</span></h2><p>Independent projects for a more considered digital world.</p></div><div className="spotlight-links"><a href="https://novus-verifi-ai.vercel.app" target="_blank" rel="noopener noreferrer"><span>01 / TRUST &amp; VERIFICATION</span><b>Verifi.AI <ExternalLink size={14} /></b><small>Explore trust through intelligent verification.</small></a><a href="https://novus-astranova.app" target="_blank" rel="noopener noreferrer"><span>02 / IDEAS &amp; POSSIBILITY</span><b>AstraNOVA <ExternalLink size={14} /></b><small>A companion space for ideas in orbit.</small></a></div></section></main> : <ModuleWorkspace view={active} onNavigate={navigate} />}<Footer onDisclaimer={() => setDisclaimerOpen(true)} />{disclaimerOpen && <Disclaimer onClose={() => setDisclaimerOpen(false)} />}{paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} onNavigate={navigate} onDisclaimer={() => setDisclaimerOpen(true)} />}</div>
+
+  const modalOpenRef = useRef(false)
+  modalOpenRef.current = disclaimerOpen || paletteOpen || shortcutOpen || confirmResetOpen
+
+  useEffect(() => {
+    sandbox.hydrate()
+    return sandbox.start()
+  }, [])
+
+  const navigate = useCallback((view: View) => {
+    sandbox.setActiveView(view)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
+  useEffect(() => {
+    let pendingG = false
+    let pendingTimer: number | null = null
+
+    const isEditableTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false
+      const tag = target.tagName
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable
+    }
+
+    const clearPending = () => {
+      pendingG = false
+      if (pendingTimer) {
+        window.clearTimeout(pendingTimer)
+        pendingTimer = null
+      }
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229) return
+      const key = event.key.toLowerCase()
+
+      if ((event.metaKey || event.ctrlKey) && key === 'k') {
+        event.preventDefault()
+        if (disclaimerOpen || shortcutOpen || confirmResetOpen) return
+        setPaletteOpen((open) => !open)
+        return
+      }
+
+      if (modalOpenRef.current) return
+      if (isEditableTarget(event.target)) return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+
+      if (key === '?') {
+        event.preventDefault()
+        setShortcutOpen(true)
+        return
+      }
+
+      if (pendingG) {
+        const destinations: Record<string, View> = {
+          h: 'Home',
+          m: 'Missions',
+          n: 'Network Map',
+          t: 'Terminal',
+          l: 'Labs',
+        }
+        if (destinations[key]) {
+          event.preventDefault()
+          clearPending()
+          navigate(destinations[key])
+          return
+        }
+        clearPending()
+      }
+
+      if (key === 'g') {
+        pendingG = true
+        if (pendingTimer) window.clearTimeout(pendingTimer)
+        pendingTimer = window.setTimeout(clearPending, 900)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      if (pendingTimer) window.clearTimeout(pendingTimer)
+    }
+  }, [disclaimerOpen, shortcutOpen, confirmResetOpen, navigate])
+
+  return (
+    <div className={`app-shell ${motionOn ? '' : 'motion-off'}`}>
+      <div className="ambient-field" aria-hidden="true">
+        <span className="ambient-dots" />
+        <span className="ambient-scan" />
+      </div>
+
+      <Header
+        active={active}
+        onNavigate={navigate}
+        onDisclaimer={() => setDisclaimerOpen(true)}
+        onPalette={() => setPaletteOpen(true)}
+      />
+
+      <div className="disclaimer-strip">
+        <ShieldCheck size={14} />
+        <span>
+          <b>Learning environment only.</b> Every network, event, and address is fictional and
+          simulated.
+        </span>
+        <button type="button" onClick={() => setDisclaimerOpen(true)}>
+          Read boundaries <ArrowRight size={13} />
+        </button>
+      </div>
+
+      <div className="statusbar">
+        <span>
+          <span className="live-dot" /> ENVIRONMENT OPERATIONAL
+        </span>
+        <span>
+          <Globe2 size={12} /> EXTERNAL ACCESS DISABLED
+        </span>
+        <button
+          type="button"
+          onClick={() => setMotionOn(!motionOn)}
+          aria-label={motionOn ? 'Turn off motion' : 'Turn on motion'}
+        >
+          <Zap size={12} /> MOTION {motionOn ? 'ON' : 'OFF'}
+        </button>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(BOOT_REPLAY_EVENT))}
+          aria-label="Replay boot sequence"
+        >
+          <RotateCcw size={12} /> REPLAY BOOT
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirmResetOpen(true)}
+          aria-label="Reset sandbox to baseline"
+        >
+          <RefreshCw size={12} /> RESET SANDBOX
+        </button>
+        <ThemeSwitcher />
+        <span className="statusbar-build">
+          NXS.01 <i /> BROWSER SANDBOX
+        </span>
+      </div>
+
+      {active === 'Home' && <HomeView />}
+      {active === 'Missions' && <MissionsView />}
+      {active === 'Network Map' && <NetworkView />}
+      {active === 'Terminal' && <TerminalView />}
+      {active === 'Labs' && <LabsView />}
+
+      <Footer onDisclaimer={() => setDisclaimerOpen(true)} />
+
+      <Toasts />
+
+      {disclaimerOpen && <Disclaimer onClose={() => setDisclaimerOpen(false)} />}
+      {paletteOpen && (
+        <CommandPalette
+          onClose={() => setPaletteOpen(false)}
+          onDisclaimer={() => setDisclaimerOpen(true)}
+          onRequestReset={() => setConfirmResetOpen(true)}
+        />
+      )}
+      {shortcutOpen && <ShortcutModal onClose={() => setShortcutOpen(false)} />}
+      {confirmResetOpen && (
+        <ConfirmResetDialog
+          onClose={() => setConfirmResetOpen(false)}
+          onConfirm={() => {
+            sandbox.resetSandbox()
+            setConfirmResetOpen(false)
+          }}
+        />
+      )}
+    </div>
+  )
 }

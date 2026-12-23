@@ -9,7 +9,9 @@ import {
   type BackgroundThemeId,
 } from '@/lib/background-themes'
 
-export const BOOT_REPLAY_EVENT = 'nexus:replay-boot'
+import { BOOT_REPLAY_EVENT } from '@/lib/sandbox/boot-event'
+
+export { BOOT_REPLAY_EVENT }
 
 const BOOT_STORAGE_KEY = 'nexus-boot-seen-v1'
 const BOOT_DURATION_MS = 6000

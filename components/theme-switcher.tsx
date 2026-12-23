@@ -7,20 +7,11 @@ import {
   BACKGROUND_THEME_EVENT,
   BACKGROUND_THEME_STORAGE_KEY,
   DEFAULT_BACKGROUND_THEME,
-  getBackgroundTheme,
   isBackgroundTheme,
+  setBackgroundTheme,
   type BackgroundThemeId,
 } from '@/lib/background-themes'
-
-function applyBackgroundTheme(id: BackgroundThemeId) {
-  const root = document.documentElement
-  root.dataset.theme = id
-
-  const { themeColor } = getBackgroundTheme(id)
-  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-    meta.setAttribute('content', themeColor)
-  })
-}
+import { sandbox } from '@/lib/sandbox/store'
 
 export default function ThemeSwitcher() {
   const [theme, setTheme] = useState<BackgroundThemeId>(DEFAULT_BACKGROUND_THEME)
@@ -41,7 +32,7 @@ export default function ThemeSwitcher() {
         : DEFAULT_BACKGROUND_THEME
 
     setTheme(initial)
-    applyBackgroundTheme(initial)
+    setBackgroundTheme(initial)
   }, [])
 
   useEffect(() => {
@@ -55,13 +46,9 @@ export default function ThemeSwitcher() {
   }, [])
 
   const chooseTheme = (id: BackgroundThemeId) => {
-    setTheme(id)
-    applyBackgroundTheme(id)
-    try {
-      window.localStorage.setItem(BACKGROUND_THEME_STORAGE_KEY, id)
-    } catch {
-      // Theme still applies for this visit when storage is unavailable.
-    }
+    const applied = setBackgroundTheme(id)
+    setTheme(applied.id)
+    sandbox.toast(`Theme switched to ${applied.name}`, 'info')
   }
 
   return (

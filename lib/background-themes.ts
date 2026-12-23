@@ -216,3 +216,26 @@ export function persistBackgroundTheme(themeId: BackgroundThemeId): void {
     // Ignore storage errors in private browsing
   }
 }
+
+/**
+ * Applies a background theme to the document, persists it, and notifies listeners.
+ * Shared by the status-bar switcher and the command palette.
+ */
+export function setBackgroundTheme(themeId: BackgroundThemeId): BackgroundTheme {
+  const theme = getBackgroundTheme(themeId)
+
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.theme = theme.id
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      meta.setAttribute('content', theme.themeColor)
+    })
+  }
+
+  persistBackgroundTheme(themeId)
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent<BackgroundThemeId>(BACKGROUND_THEME_EVENT, { detail: themeId }))
+  }
+
+  return theme
+}
