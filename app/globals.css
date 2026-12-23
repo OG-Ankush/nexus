@@ -3215,3 +3215,45 @@ kbd {
     display: none;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Boot loader                                                                */
+/* -------------------------------------------------------------------------- */
+
+.boot-pill {
+  border: 1px solid rgba(var(--pill-rgb), 0.2);
+  background-color: rgba(var(--pill-rgb), 0.05);
+  color: rgba(233, 244, 238, 0.66);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.boot-pill:hover {
+  color: #f6fbf8;
+  border-color: rgba(var(--pill-rgb), 0.55);
+  background-color: rgba(var(--pill-rgb), 0.12);
+  transform: translateY(-1px);
+}
+
+.boot-pill[aria-pressed='true'] {
+  color: #f6fbf8;
+  border-color: rgba(var(--pill-rgb), 0.7);
+  background-color: rgba(var(--pill-rgb), 0.16);
+  box-shadow:
+    0 0 18px rgba(var(--pill-rgb), 0.2),
+    inset 0 0 0 1px rgba(var(--pill-rgb), 0.12);
+}
+
+.boot-skip:hover {
+  filter: brightness(1.25);
+}
+
+.boot-pill:focus-visible,
+.boot-skip:focus-visible {
+  outline: 2px solid rgba(var(--pill-rgb, 57, 255, 136), 0.85);
+  outline-offset: 2px;
+}

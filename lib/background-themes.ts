@@ -39,6 +39,7 @@ export type BackgroundTheme = {
 
 export const DEFAULT_BACKGROUND_THEME: BackgroundThemeId = 'cyan'
 export const BACKGROUND_THEME_STORAGE_KEY = 'nexus-background-theme'
+export const BACKGROUND_THEME_EVENT = 'nexus:theme-change'
 
 export const BACKGROUND_THEMES: readonly BackgroundTheme[] = [
   {

@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { Palette } from 'lucide-react'
 import {
   BACKGROUND_THEMES,
+  BACKGROUND_THEME_EVENT,
   BACKGROUND_THEME_STORAGE_KEY,
   DEFAULT_BACKGROUND_THEME,
   getBackgroundTheme,
@@ -41,6 +42,16 @@ export default function ThemeSwitcher() {
 
     setTheme(initial)
     applyBackgroundTheme(initial)
+  }, [])
+
+  useEffect(() => {
+    const onThemeChange = (event: Event) => {
+      const next = (event as CustomEvent<BackgroundThemeId>).detail
+      if (isBackgroundTheme(next)) setTheme(next)
+    }
+
+    window.addEventListener(BACKGROUND_THEME_EVENT, onThemeChange)
+    return () => window.removeEventListener(BACKGROUND_THEME_EVENT, onThemeChange)
   }, [])
 
   const chooseTheme = (id: BackgroundThemeId) => {
