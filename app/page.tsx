@@ -68,6 +68,10 @@ const structuredData = {
 function DashboardLoading() {
   return (
     <div className="app-shell" aria-busy="true" aria-live="polite" role="status">
+      <div className="ambient-field" aria-hidden="true">
+        <span className="ambient-dots" />
+        <span className="ambient-scan" />
+      </div>
       <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-16">
         <div
           aria-hidden="true"

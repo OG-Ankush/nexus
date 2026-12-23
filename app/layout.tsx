@@ -1,8 +1,18 @@
 import { Analytics } from '@vercel/analytics/next'
+import Script from 'next/script'
 import { Geist, Geist_Mono } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import {
+  BACKGROUND_THEME_IDS,
+  BACKGROUND_THEME_STORAGE_KEY,
+  DEFAULT_BACKGROUND_THEME,
+} from '@/lib/background-themes'
 import './globals.css'
+
+const backgroundThemeScript = `(function(){try{var theme=localStorage.getItem(${JSON.stringify(
+  BACKGROUND_THEME_STORAGE_KEY,
+)});if(${JSON.stringify(BACKGROUND_THEME_IDS)}.indexOf(theme)>-1){document.documentElement.setAttribute('data-theme',theme)}}catch(e){}})();`
 
 const geistSans = Geist({
   subsets: ['latin'],
@@ -101,14 +111,15 @@ export default function RootLayout({
     <html
       lang="en"
       dir="ltr"
+      data-theme={DEFAULT_BACKGROUND_THEME}
       className={`${geistSans.variable} ${geistMono.variable} dark scroll-smooth`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen overflow-x-hidden bg-background font-sans text-foreground antialiased selection:bg-cyan-300/20 selection:text-cyan-50 [text-rendering:optimizeLegibility]">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:inline-flex focus:items-center focus:rounded-lg focus:border focus:border-cyan-300/40 focus:bg-[#0d1524] focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-cyan-50 focus:shadow-[0_10px_30px_rgba(0,0,0,0.35)] focus:outline-none focus:ring-2 focus:ring-cyan-300/60 focus:ring-offset-2 focus:ring-offset-[#070b14]"
-        >
+      <body className="min-h-screen overflow-x-hidden bg-background font-sans text-foreground antialiased [text-rendering:optimizeLegibility]">
+        <Script id="background-theme-init" strategy="beforeInteractive">
+          {backgroundThemeScript}
+        </Script>
+        <a href="#main-content" className="skip-link">
           Skip to content
         </a>
 
