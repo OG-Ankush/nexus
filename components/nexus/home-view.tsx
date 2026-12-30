@@ -6,17 +6,24 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  Bug,
   Check,
+  Database,
   ExternalLink,
   Fingerprint,
+  KeyRound,
   Layers3,
   LockKeyhole,
   Network,
   Radio,
+  Router,
+  ScrollText,
   ShieldCheck,
   Sparkles,
   TerminalSquare,
+  Waypoints,
   X,
+  type LucideIcon,
 } from 'lucide-react'
 import { sandbox } from '@/lib/sandbox/store'
 import { useSandbox } from '@/lib/sandbox/use-sandbox'
@@ -54,6 +61,37 @@ const modules = [
   },
 ]
 
+const NODE_ICONS: Record<string, LucideIcon> = {
+  'GATEWAY-01': Router,
+  'FIREWALL-EDGE': ShieldCheck,
+  'AUTH-CORE': KeyRound,
+  'DATA-VAULT': Database,
+  'HONEYPOT-02': Bug,
+  'LOG-SINK': ScrollText,
+}
+
+const PREVIEW_NODE_LAYOUT: Record<string, { x: number; y: number }> = {
+  'GATEWAY-01': { x: 14, y: 52 },
+  'FIREWALL-EDGE': { x: 40, y: 52 },
+  'AUTH-CORE': { x: 53, y: 20 },
+  'HONEYPOT-02': { x: 80, y: 19 },
+  'DATA-VAULT': { x: 53, y: 81 },
+  'LOG-SINK': { x: 86, y: 53 },
+}
+
+function topologyCurve(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  bend: number,
+) {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const distance = Math.hypot(dx, dy) || 1
+  const controlX = (from.x + to.x) / 2 - (dy / distance) * bend
+  const controlY = (from.y + to.y) / 2 + (dx / distance) * bend
+  return `M${from.x} ${from.y} Q${controlX.toFixed(2)} ${controlY.toFixed(2)} ${to.x} ${to.y}`
+}
+
 function NetworkPreview() {
   const nodes = useSandbox((snapshot) => snapshot.nodes)
   const edges = useSandbox((snapshot) => snapshot.edges)
@@ -62,30 +100,39 @@ function NetworkPreview() {
   const [selectedId, setSelectedId] = useState('GATEWAY-01')
 
   const nodeMap = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes])
+  const positions = useMemo(
+    () =>
+      new Map(
+        nodes.map((item) => [
+          item.id,
+          PREVIEW_NODE_LAYOUT[item.id] ?? { x: item.x, y: item.y },
+        ]),
+      ),
+    [nodes],
+  )
   const node = nodeMap.get(selectedId) ?? nodes[0]
   if (!node) return null
 
-  const gateway = nodeMap.get('GATEWAY-01')
-  const firewall = nodeMap.get('FIREWALL-EDGE')
-  const auth = nodeMap.get('AUTH-CORE')
-  const vault = nodeMap.get('DATA-VAULT')
-  const honeypot = nodeMap.get('HONEYPOT-02')
-  const logSink = nodeMap.get('LOG-SINK')
-  const pathOne =
-    gateway && firewall && auth
-      ? `M${gateway.x} ${gateway.y} L${firewall.x} ${firewall.y} L${auth.x} ${auth.y}`
-      : null
-  const pathTwo =
-    honeypot && logSink && vault
-      ? `M${honeypot.x} ${honeypot.y} L${logSink.x} ${logSink.y} L${vault.x} ${vault.y}`
-      : null
+  const SelectedIcon = NODE_ICONS[node.id] ?? Network
+
+  const routePath = (...ids: string[]) => {
+    const points = ids
+      .map((id) => positions.get(id))
+      .filter((point): point is { x: number; y: number } => Boolean(point))
+    if (points.length < 2) return null
+    return points
+      .map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x} ${point.y}`)
+      .join(' ')
+  }
+  const pathOne = routePath('GATEWAY-01', 'FIREWALL-EDGE', 'AUTH-CORE')
+  const pathTwo = routePath('HONEYPOT-02', 'LOG-SINK', 'DATA-VAULT')
 
   const recentEvents = events.slice(0, 2)
 
   return (
     <section className="preview-card">
-      <div className="preview-head">
-        <div>
+      <div className="topology-head">
+        <div className="topology-title">
           <span className="eyebrow">
             <span className="live-dot" /> LIVE SIMULATION
           </span>
@@ -95,14 +142,26 @@ function NetworkPreview() {
           type="button"
           className="icon-button"
           aria-label="Open network map"
+          title="Open full network map"
           onClick={() => sandbox.setActiveView('Network Map')}
         >
           <ArrowUpRight size={17} />
         </button>
       </div>
 
+      <div className="topology-meta">
+        <span>
+          <Waypoints size={12} aria-hidden="true" />
+          VIRTUAL SEGMENT · 10.24.0.0/16
+        </span>
+        <span>
+          {nodes.length} NODES · {edges.length} LINKS
+        </span>
+      </div>
+
       <div
         className="network-canvas preview-map"
+        role="group"
         aria-label="Interactive fictional network topology diagram"
       >
         <svg
@@ -111,65 +170,93 @@ function NetworkPreview() {
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          {edges.map((edge) => {
-            const from = nodeMap.get(edge.from)
-            const to = nodeMap.get(edge.to)
+          {edges.map((edge, index) => {
+            const from = positions.get(edge.from)
+            const to = positions.get(edge.to)
             if (!from || !to) return null
             const blocked =
-              from.status === 'quarantined' || to.status === 'quarantined'
-            const degraded = from.status === 'degraded' || to.status === 'degraded'
+              nodeMap.get(edge.from)?.status === 'quarantined' ||
+              nodeMap.get(edge.to)?.status === 'quarantined'
+            const degraded =
+              nodeMap.get(edge.from)?.status === 'degraded' ||
+              nodeMap.get(edge.to)?.status === 'degraded'
+            const active = edge.from === selectedId || edge.to === selectedId
+            const bend = (index % 2 === 0 ? 1 : -1) * 2.2
+            const d = topologyCurve(from, to, bend)
+
             return (
-              <line
+              <g
                 key={edge.id}
-                x1={from.x}
-                y1={from.y}
-                x2={to.x}
-                y2={to.y}
-                className={blocked ? 'is-blocked' : degraded ? 'is-degraded' : undefined}
-              />
+                className={`topology-link${blocked ? ' is-blocked' : degraded ? ' is-degraded' : ''}${active ? ' is-active' : ''}`}
+              >
+                <path className="topology-edge" d={d} vectorEffect="non-scaling-stroke" />
+                {!blocked && !packetsPaused && (
+                  <path className="topology-flow" d={d} vectorEffect="non-scaling-stroke" />
+                )}
+              </g>
             )
           })}
           {!packetsPaused && pathOne && (
-            <circle className="packet p1" r="1.15">
-              <animateMotion dur="4.2s" repeatCount="indefinite" path={pathOne} />
+            <circle className="packet p1" r="0.95">
+              <animateMotion dur="4.6s" repeatCount="indefinite" path={pathOne} />
             </circle>
           )}
           {!packetsPaused && pathTwo && (
-            <circle className="packet p2" r="1.15">
-              <animateMotion dur="5.4s" repeatCount="indefinite" path={pathTwo} />
+            <circle className="packet p2" r="0.95">
+              <animateMotion dur="5.8s" repeatCount="indefinite" path={pathTwo} />
             </circle>
           )}
         </svg>
 
-        {nodes.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`topo-node ${selectedId === item.id ? 'node-selected' : ''}`}
-            style={
-              {
-                left: `${item.x}%`,
-                top: `${item.y}%`,
-                '--node-color': STATUS_COLOR[item.status],
-              } as CSSProperties
-            }
-            onClick={() => setSelectedId(item.id)}
-            aria-label={`Select ${item.id}, status ${HOME_STATUS_LABEL[item.status]}`}
-            aria-pressed={selectedId === item.id}
-          >
-            <span className="node-dot" />
-            <span className="node-label">{item.id}</span>
-            <span className="node-role">{item.role}</span>
-          </button>
-        ))}
-        <div className="canvas-corner">VIRTUAL SEGMENT · 10.24.0.0/16</div>
+        {nodes.map((item) => {
+          const point = positions.get(item.id) ?? { x: item.x, y: item.y }
+          const Icon = NODE_ICONS[item.id] ?? Network
+          const selected = selectedId === item.id
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`topo-node status-${item.status}${selected ? ' node-selected' : ''}`}
+              style={
+                {
+                  left: `${point.x}%`,
+                  top: `${point.y}%`,
+                  '--node-color': STATUS_COLOR[item.status],
+                } as CSSProperties
+              }
+              onClick={() => setSelectedId(item.id)}
+              aria-label={`Select ${item.id}, ${item.role}, status ${HOME_STATUS_LABEL[item.status].toLowerCase()}`}
+              aria-pressed={selected}
+            >
+              <span className="node-icon" aria-hidden="true">
+                <Icon size={14} strokeWidth={1.8} />
+              </span>
+              <span className="node-copy">
+                <span className="node-label">{item.id}</span>
+                <span className="node-role">{item.role}</span>
+              </span>
+            </button>
+          )
+        })}
       </div>
 
       <div className="telemetry-row">
         <div className="selected-node">
-          <span className="metric-label">SELECTED NODE</span>
-          <b>{node.id}</b>
-          <span className="node-role">{node.role}</span>
+          <span
+            className="selected-node-icon"
+            aria-hidden="true"
+            style={{ '--node-color': STATUS_COLOR[node.status] } as CSSProperties}
+          >
+            <SelectedIcon size={15} strokeWidth={1.8} />
+          </span>
+          <div className="selected-node-copy">
+            <span className="metric-label">SELECTED NODE</span>
+            <div className="selected-node-title">
+              <b>{node.id}</b>
+              <span className="node-role">{node.role}</span>
+            </div>
+          </div>
         </div>
         <span
           className="status-chip"

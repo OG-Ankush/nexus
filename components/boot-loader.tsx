@@ -38,16 +38,17 @@ const TIMELINE = (() => {
     Math.round(BOOT_DURATION_MS * fraction),
   )
   const progressStart = Math.round(BOOT_DURATION_MS * 0.025)
-  const grantedAt = Math.round(BOOT_DURATION_MS * 0.875)
+  const settledAt = Math.round(BOOT_DURATION_MS * 0.95)
+  const grantedAt = BOOT_DURATION_MS
 
   return {
     lineStarts: resolveAt.map((time) => Math.max(0, time - lineDuration)),
     lineDuration,
     scrambleTick: 70,
     progressStart,
-    progressDuration: Math.max(1, grantedAt - progressStart),
+    progressDuration: Math.max(1, settledAt - progressStart),
+    settledAt,
     grantedAt,
-    exitDuration: 320,
     progressFrame: 33,
   }
 })()
@@ -660,9 +661,8 @@ function BootOverlay({ onDone }: { onDone: () => void }) {
     })
 
     let rafId = 0
-    let holdTimer: ReturnType<typeof setTimeout> | undefined
-    let exitTimer: ReturnType<typeof setTimeout> | undefined
     let exiting = false
+    let settled = false
     let startedAt = 0
     let lastProgressFrame = -9999
     let lastScrambleTick = -9999
@@ -713,33 +713,23 @@ function BootOverlay({ onDone }: { onDone: () => void }) {
       }
     }
 
-    function startExit() {
+    function finishBoot() {
       if (exiting) return
       exiting = true
 
       cancelAnimationFrame(enterFrame)
       cancelAnimationFrame(rafId)
-      if (holdTimer) clearTimeout(holdTimer)
       window.removeEventListener('keydown', onKeyDown)
       dismissRef.current = null
 
-      // Persist immediately so reloads during the fade never replay the boot.
+      // Persist immediately so reloads during handoff never replay the boot.
       try {
         window.sessionStorage.setItem(BOOT_STORAGE_KEY, '1')
       } catch {
         // Private browsing / storage restrictions: fail silently.
       }
 
-      if (root) {
-        root.style.opacity = '0'
-        root.style.transform = 'scale(1.03)'
-        root.style.pointerEvents = 'none'
-      }
-
-      const waitMs = prefersReduced ? 60 : TIMELINE.exitDuration
-      exitTimer = setTimeout(() => {
-        onDone()
-      }, waitMs)
+      onDone()
     }
 
     function onKeyDown(event: KeyboardEvent) {
@@ -756,15 +746,15 @@ function BootOverlay({ onDone }: { onDone: () => void }) {
       }
 
       event.preventDefault()
-      startExit()
+      finishBoot()
     }
 
-    dismissRef.current = startExit
+    dismissRef.current = finishBoot
     window.addEventListener('keydown', onKeyDown)
 
     if (prefersReduced) {
       finalizeAll()
-      holdTimer = setTimeout(startExit, 900)
+      finishBoot()
     } else {
       startedAt = performance.now()
 
@@ -839,12 +829,13 @@ function BootOverlay({ onDone }: { onDone: () => void }) {
           })
         }
 
-        if (now >= TIMELINE.grantedAt) {
+        if (now >= TIMELINE.settledAt && !settled) {
+          settled = true
           finalizeAll()
-          holdTimer = setTimeout(
-            startExit,
-            Math.max(0, BOOT_DURATION_MS - TIMELINE.grantedAt),
-          )
+        }
+
+        if (now >= TIMELINE.grantedAt) {
+          finishBoot()
           return
         }
 
@@ -857,8 +848,6 @@ function BootOverlay({ onDone }: { onDone: () => void }) {
     return () => {
       cancelAnimationFrame(enterFrame)
       cancelAnimationFrame(rafId)
-      if (holdTimer) clearTimeout(holdTimer)
-      if (exitTimer) clearTimeout(exitTimer)
       window.removeEventListener('keydown', onKeyDown)
       dismissRef.current = null
     }
