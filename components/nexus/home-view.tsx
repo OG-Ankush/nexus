@@ -554,7 +554,11 @@ export default function HomeView() {
             </b>
             <small>Explore trust through intelligent verification.</small>
           </a>
-          <a href="https://novus-astranova.app" target="_blank" rel="noopener noreferrer">
+          <a
+            href="https://novus-astranova.vercel.app"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <span>02 / IDEAS &amp; POSSIBILITY</span>
             <b>
               AstraNOVA <ExternalLink size={14} />

@@ -194,10 +194,10 @@ export default function CommandPalette({
         id: 'link-astranova',
         group: 'Companion projects',
         label: 'AstraNOVA',
-        hint: 'novus-astranova.app',
+        hint: 'novus-astranova.vercel.app',
         keywords: 'astranova ideas possibility companion link',
         icon: ExternalLink,
-        run: () => openExternal('https://novus-astranova.app'),
+        run: () => openExternal('https://novus-astranova.vercel.app'),
       },
     ]
 

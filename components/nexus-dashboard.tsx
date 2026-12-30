@@ -330,7 +330,7 @@ function Footer({ onDisclaimer }: { onDisclaimer: () => void }) {
           <a href="https://novus-verifi-ai.vercel.app" target="_blank" rel="noopener noreferrer">
             Verifi.AI <ExternalLink size={12} />
           </a>
-          <a href="https://novus-astranova.app" target="_blank" rel="noopener noreferrer">
+          <a href="https://novus-astranova.vercel.app" target="_blank" rel="noopener noreferrer">
             AstraNOVA <ExternalLink size={12} />
           </a>
         </div>
