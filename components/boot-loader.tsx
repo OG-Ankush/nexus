@@ -709,7 +709,7 @@ function BootOverlay({ onDone }: { onDone: () => void }) {
 
       if (srStatus) {
         srStatus.textContent =
-          'Access granted. Entering the NEXUS command center.'
+          'Access granted. Entering the NEXUS fictional cyber simulation.'
       }
     }
 

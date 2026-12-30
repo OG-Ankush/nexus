@@ -6,24 +6,24 @@ import BinaryRain from '@/components/binary-rain'
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://nexus.local'
 
 export const metadata: Metadata = {
-  title: 'Command Center',
+  title: 'Fictional Cyber Simulation',
   description:
-    'Enter the NEXUS fictional cyber range. Explore simulated networks, inspect synthetic telemetry, and practice defensive analysis in a safe, sandboxed command center.',
+    'Enter the NEXUS fictional cyber simulation. Explore simulated networks, inspect synthetic telemetry, and practice defensive analysis in a safe, sandboxed environment.',
   alternates: {
     canonical: '/',
   },
   openGraph: {
-    title: 'NEXUS Command Center',
+    title: 'NEXUS — Fictional Cyber Simulation',
     description:
-      'A premium fictional cyber range for exploring simulated systems, synthetic security events, and guided defensive analysis.',
+      'A premium fictional cyber simulation for exploring simulated systems, synthetic security events, and guided defensive analysis.',
     url: '/',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'NEXUS Command Center',
+    title: 'NEXUS — Fictional Cyber Simulation',
     description:
-      'Explore simulated networks, synthetic telemetry, and defensive analysis in a safe, fictional cyber range.',
+      'Explore simulated networks, synthetic telemetry, and defensive analysis in a safe, fictional cyber simulation.',
   },
 }
 
@@ -40,7 +40,7 @@ const structuredData = {
     },
     {
       '@type': 'WebApplication',
-      name: 'NEXUS Command Center',
+      name: 'NEXUS — Fictional Cyber Simulation',
       url: siteUrl,
       applicationCategory: 'EducationalApplication',
       operatingSystem: 'Web',
@@ -103,7 +103,7 @@ function DashboardLoading() {
           </p>
 
           <h1 className="mt-4 text-2xl font-semibold tracking-[-0.03em] text-slate-50 sm:text-3xl">
-            Loading Command Center
+            Loading Fictional Cyber Simulation
           </h1>
 
           <p className="mx-auto mt-3 max-w-sm text-sm leading-7 text-slate-400">

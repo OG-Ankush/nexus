@@ -27,7 +27,7 @@ const geistMono = Geist_Mono({
 })
 
 const siteName = 'NEXUS'
-const siteTitle = 'NEXUS — Fictional Cyber Range'
+const siteTitle = 'NEXUS — Fictional Cyber Simulation'
 const siteDescription =
   'NEXUS is a premium fictional cyber-range for exploring simulated networks, synthetic telemetry, and defensive analysis in a safe, sandboxed environment.'
 
