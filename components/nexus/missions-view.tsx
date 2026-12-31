@@ -62,11 +62,9 @@ export default function MissionsView() {
     const ok = await copyToClipboard(text)
     sandbox.toast(ok ? message : 'Copy blocked by this browser', ok ? 'success' : 'warn')
   }
-  const allObjectivesComplete =
-  missionObjectives.length > 0 &&
-  missionObjectives.every((objective) => objective.completed);
 
-  const totalXP = 960;
+  const allObjectivesComplete = totalObjectives > 0 && completedObjectives >= totalObjectives
+  const totalXP = progress.xp
 
   return (
     <main className="workspace-main nx-view">
@@ -133,6 +131,11 @@ export default function MissionsView() {
         </div>
 
         <div className="nx-progress-actions">
+          <CertificateModal
+            allObjectivesComplete={allObjectivesComplete}
+            totalXP={totalXP}
+          />
+
           {confirmingReset ? (
             <div className="nx-reset-confirm" role="group" aria-label="Confirm progress reset">
               <span>Reset all mission progress and badges?</span>
