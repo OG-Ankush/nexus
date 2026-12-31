@@ -1,6 +1,6 @@
 'use client'
 
-import CertificateModal from '@/components/CertificateModal';
+import CertificateModal from './CertificateModal'
 import { useState } from 'react'
 import {
   Award,
