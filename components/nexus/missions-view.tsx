@@ -66,7 +66,7 @@ export default function MissionsView() {
   missionObjectives.length > 0 &&
   missionObjectives.every((objective) => objective.completed);
 
-  const totalXP = /* your existing XP total variable */;
+  const totalXP = 960;
 
   return (
     <main className="workspace-main nx-view">
