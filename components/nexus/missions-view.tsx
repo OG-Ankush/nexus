@@ -1,5 +1,6 @@
 'use client'
 
+import CertificateModal from '@/components/CertificateModal';
 import { useState } from 'react'
 import {
   Award,
@@ -61,6 +62,11 @@ export default function MissionsView() {
     const ok = await copyToClipboard(text)
     sandbox.toast(ok ? message : 'Copy blocked by this browser', ok ? 'success' : 'warn')
   }
+  const allObjectivesComplete =
+  missionObjectives.length > 0 &&
+  missionObjectives.every((objective) => objective.completed);
+
+  const totalXP = /* your existing XP total variable */;
 
   return (
     <main className="workspace-main nx-view">
